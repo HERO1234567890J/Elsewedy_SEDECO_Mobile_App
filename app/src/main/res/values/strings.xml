@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">SEDECO</string>
+    <string name="welcome_back">Welcome back</string>
+    <string name="sign_in_to_your_account">Sign in to your account</string>
+    <string name="username">USERNAME</string>
+    <string name="password">PASSWORD</string>
+    <string name="sign_in">Sign In</string>
+    <string name="or">or</string>
+    <string name="sign_in_with_fingerprint">Sign in with Fingerprint</string>
+    <string name="incorrect_password">Incorrect password. Try again.</string>
+    
+    <string name="search_hint">Search products, categories...</string>
+    <string name="total_products">Total products</string>
+    <string name="pending_orders">Pending orders</string>
+    <string name="all">All</string>
+    
+    <string name="add_product">Add Product</string>
+    <string name="edit_product">Edit Product</string>
+    <string name="new_label">NEW</string>
+    <string name="editing_label">EDITING</string>
+    <string name="product_name">PRODUCT NAME</string>
+    <string name="category">CATEGORY</string>
+    <string name="quantity">QUANTITY</string>
+    <string name="price_egp">PRICE (EGP)</string>
+    <string name="update_product">Update Product</string>
+    <string name="delete_product">Delete Product</string>
+    
+    <string name="product_details">Product Details</string>
+    <string name="in_stock">In Stock</string>
+    <string name="unit_price">Unit Price</string>
+    <string name="unit_type">Unit Type</string>
+    <string name="adjust_order_quantity">ADJUST ORDER QUANTITY</string>
+    <string name="order_summary">ORDER SUMMARY</string>
+    <string name="place_order">Place Order</string>
+
+    <string name="export_data">Export Data</string>
+    <string name="export_success">Data exported to CSV successfully</string>
+    <string name="export_error">Error exporting data</string>
+</resources>

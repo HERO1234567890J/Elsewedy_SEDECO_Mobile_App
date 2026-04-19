@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="40dp"
+    android:viewportWidth="120"
+    android:viewportHeight="40">
+    <!-- Placeholder for Elsewedy Sedco Logo -->
+    <path
+        android:fillColor="@color/brand_red"
+        android:pathData="M10,35 Q60,45 110,35" />
+</vector>
