@@ -39,4 +39,8 @@ public interface ProductDao {
 
     @Query("SELECT * FROM products WHERE id = :id")
     LiveData<Product> getProductById(int id);
+
+    /** Atomically decreases stock only if enough is available. Returns rows updated (0 = not enough stock). */
+    @Query("UPDATE products SET quantity = quantity - :qty WHERE id = :id AND quantity >= :qty")
+    int decreaseStockIfAvailable(int id, int qty);
 }

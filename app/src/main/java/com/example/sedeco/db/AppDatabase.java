@@ -40,11 +40,50 @@ public abstract class AppDatabase extends RoomDatabase {
                                     AppDatabase.class, "sedeco_database")
                             .addCallback(sRoomDatabaseCallback)
                             .fallbackToDestructiveMigration()
+                            .allowMainThreadQueries()
                             .build();
+                    seedUsersIfMissing(INSTANCE);
+                    seedCategoriesIfMissing(INSTANCE);
                 }
             }
         }
         return INSTANCE;
+    }
+
+
+    /** Makes sure default categories exist (runs every app start). */
+    private static void seedCategoriesIfMissing(AppDatabase db) {
+        try {
+            CategoryDao catDao = db.categoryDao();
+            if (catDao.countCategories() == 0) {
+                catDao.insert(new Category("Electrical"));
+                catDao.insert(new Category("Cables"));
+                catDao.insert(new Category("Tools"));
+                catDao.insert(new Category("Safety"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+    /** Makes sure the default accounts exist (runs every app start, synchronously). */
+    private static void seedUsersIfMissing(AppDatabase db) {
+        try {
+            UserDao userDao = db.userDao();
+            if (userDao.login("mohamed", "admin123") == null) {
+                userDao.insert(new User("Mohamed Ashraf", "mohamed", "admin123", "admin"));
+            }
+            if (userDao.login("ahmed", "worker123") == null) {
+                userDao.insert(new User("Ahmed Ali", "ahmed", "worker123", "worker"));
+            }
+            if (userDao.login("mhasan", "worker456") == null) {
+                userDao.insert(new User("Mohamed Hassan", "mhasan", "worker456", "worker"));
+            }
+            if (userDao.login("omar", "worker789") == null) {
+                userDao.insert(new User("Omar Khaled", "omar", "worker789", "worker"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private static RoomDatabase.Callback sRoomDatabaseCallback = new RoomDatabase.Callback() {
@@ -57,14 +96,6 @@ public abstract class AppDatabase extends RoomDatabase {
                 catDao.insert(new Category("Cables"));
                 catDao.insert(new Category("Tools"));
                 catDao.insert(new Category("Safety"));
-
-                UserDao userDao = INSTANCE.userDao();
-                // Admins
-                userDao.insert(new User("Mohamed Ashraf", "mohamed", "admin123", "admin"));
-                // Workers
-                userDao.insert(new User("Ahmed Ali", "ahmed", "worker123", "worker"));
-                userDao.insert(new User("Mohamed Hassan", "mhasan", "worker456", "worker"));
-                userDao.insert(new User("Omar Khaled", "omar", "worker789", "worker"));
             });
         }
     };

@@ -59,6 +59,16 @@ public class HomeActivity extends AppCompatActivity {
         chipGroupCategories = findViewById(R.id.chip_group_categories);
         FloatingActionButton fabAdd = findViewById(R.id.fab_add_product);
 
+        // Logout button
+        android.widget.ImageButton btnLogout = findViewById(R.id.btn_logout);
+        btnLogout.setOnClickListener(v -> {
+            sessionManager.logout();
+            Intent loginIntent = new Intent(HomeActivity.this, LoginActivity.class);
+            loginIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(loginIntent);
+            finish();
+        });
+
         // Show/Hide FAB based on user role from SessionManager
         fabAdd.setVisibility(sessionManager.isAdmin() ? View.VISIBLE : View.GONE);
         fabAdd.setOnClickListener(v -> {

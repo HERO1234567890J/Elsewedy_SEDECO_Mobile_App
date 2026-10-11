@@ -10,6 +10,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.example.sedeco.db.AppDatabase;
 import com.example.sedeco.model.Order;
 import com.example.sedeco.model.Product;
 import com.example.sedeco.viewmodel.ProductViewModel;
@@ -18,7 +19,7 @@ import java.util.Locale;
 
 /**
  * Activity for displaying product details to a worker.
- * Allows adjusting order quantity and placing an order with validation.
+ * Allows adjusting order quantity and placing an order with stock validation.
  */
 public class ProductDetailsActivity extends AppCompatActivity {
 
@@ -30,6 +31,7 @@ public class ProductDetailsActivity extends AppCompatActivity {
     private int productId;
     private Product currentProduct;
     private int orderQuantity = 1;
+    private CharSequence placeOrderDefaultText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,6 +57,7 @@ public class ProductDetailsActivity extends AppCompatActivity {
         btnMinus = findViewById(R.id.btn_order_minus);
         btnPlus = findViewById(R.id.btn_order_plus);
         btnPlaceOrder = findViewById(R.id.btn_place_order);
+        placeOrderDefaultText = btnPlaceOrder.getText();
 
         findViewById(R.id.toolbar).setOnClickListener(v -> finish());
     }
@@ -75,6 +78,16 @@ public class ProductDetailsActivity extends AppCompatActivity {
         tvStock.setText(String.valueOf(currentProduct.getQuantity()));
         tvPrice.setText(String.format(Locale.getDefault(), "EGP %.0f", currentProduct.getPrice()));
         tvUnit.setText(currentProduct.getUnitType());
+
+        // Keep the requested quantity within the available stock
+        int stock = currentProduct.getQuantity();
+        if (stock <= 0) {
+            orderQuantity = 0;
+        } else if (orderQuantity < 1) {
+            orderQuantity = 1;
+        } else if (orderQuantity > stock) {
+            orderQuantity = stock;
+        }
         updateOrderUI();
     }
 
@@ -93,41 +106,64 @@ public class ProductDetailsActivity extends AppCompatActivity {
                 orderQuantity--;
                 updateOrderUI();
             } else {
-                // Rule 4: Quantity cannot go below 0
                 Toast.makeText(this, "Quantity cannot be less than 0", Toast.LENGTH_SHORT).show();
             }
         });
 
         btnPlaceOrder.setOnClickListener(v -> {
-            if (currentProduct != null) {
-                if (orderQuantity <= 0) {
-                    Toast.makeText(this, "Please select at least 1 item", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                
-                // 1. Create Order entry
-                Order newOrder = new Order(currentProduct.getId(), "Pending", System.currentTimeMillis());
-                viewModel.placeOrder(newOrder);
+            if (currentProduct == null) return;
 
-                // 2. Update Product stock
-                int newStock = currentProduct.getQuantity() - orderQuantity;
-                currentProduct.setQuantity(newStock);
-                viewModel.updateProduct(currentProduct);
-
-                playSuccessSound();
-                Toast.makeText(this, "Order placed successfully!", Toast.LENGTH_LONG).show();
-                finish();
+            if (currentProduct.getQuantity() <= 0) {
+                Toast.makeText(this, "Out of stock", Toast.LENGTH_SHORT).show();
+                return;
             }
+            if (orderQuantity <= 0) {
+                Toast.makeText(this, "Please select at least 1 item", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (orderQuantity > currentProduct.getQuantity()) {
+                Toast.makeText(this, "Cannot exceed available stock", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            btnPlaceOrder.setEnabled(false);
+            final int qty = orderQuantity;
+            final int pid = currentProduct.getId();
+
+            AppDatabase.databaseWriteExecutor.execute(() -> {
+                AppDatabase db = AppDatabase.getDatabase(getApplicationContext());
+                // Atomic: only decreases stock if enough is available
+                int updated = db.productDao().decreaseStockIfAvailable(pid, qty);
+                if (updated > 0) {
+                    db.orderDao().insert(new Order(pid, "Pending", System.currentTimeMillis()));
+                }
+                runOnUiThread(() -> {
+                    if (updated > 0) {
+                        playSuccessSound();
+                        Toast.makeText(this, "Order placed successfully!", Toast.LENGTH_LONG).show();
+                        finish();
+                    } else {
+                        Toast.makeText(this, "Not enough stock available", Toast.LENGTH_LONG).show();
+                        btnPlaceOrder.setEnabled(true);
+                    }
+                });
+            });
         });
     }
 
     private void updateOrderUI() {
         if (currentProduct == null) return;
-        
+
         tvOrderQty.setText(String.format(Locale.getDefault(), "%d %s", orderQuantity, currentProduct.getUnitType()));
-        tvOrderCalc.setText(String.format(Locale.getDefault(), "%d × EGP %.0f", orderQuantity, currentProduct.getPrice()));
+        tvOrderCalc.setText(String.format(Locale.getDefault(), "%d \u00d7 EGP %.0f", orderQuantity, currentProduct.getPrice()));
         double total = orderQuantity * currentProduct.getPrice();
         tvTotalOrderPrice.setText(String.format(Locale.getDefault(), "EGP %,.0f", total));
+
+        boolean inStock = currentProduct.getQuantity() > 0;
+        btnPlaceOrder.setEnabled(inStock);
+        btnPlus.setEnabled(inStock);
+        btnMinus.setEnabled(inStock);
+        btnPlaceOrder.setText(inStock ? placeOrderDefaultText : "Out of stock");
     }
 
     private void playSuccessSound() {
